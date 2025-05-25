@@ -165,7 +165,7 @@ declare global {
                  * Users should never provide both 'when' and 'delayInMinutes'. If 'periodInMinutes' is provided,
                  * then the alarm recurs repeatedly after that many minutes.
                  */
-                create(name: string | undefined, alarmInfo: CreateAlarmInfoType): void;
+                create(name: string | undefined, alarmInfo: CreateAlarmInfoType): Promise<void>;
 
                 /**
                  * Creates an alarm. After the delay is expired, the onAlarm event is fired. If there is another alarm with the same name
@@ -177,7 +177,7 @@ declare global {
                  * Users should never provide both 'when' and 'delayInMinutes'. If 'periodInMinutes' is provided,
                  * then the alarm recurs repeatedly after that many minutes.
                  */
-                create(alarmInfo: CreateAlarmInfoType): void;
+                create(alarmInfo: CreateAlarmInfoType): Promise<void>;
 
                 /**
                  * Retrieves details about the specified alarm.
@@ -1525,7 +1525,7 @@ declare global {
              * 'no_restriction' corresponds to a cookie set without a 'SameSite' attribute, 'lax' to 'SameSite=Lax',
              * and 'strict' to 'SameSite=Strict'.
              */
-            type SameSiteStatus = "no_restriction" | "lax" | "strict";
+            type SameSiteStatus = "unspecified" | "no_restriction" | "lax" | "strict";
 
             /**
              * The description of the storage partition of a cookie. This object may be omitted (null) if a cookie is not partitioned.
@@ -2140,6 +2140,7 @@ declare global {
         namespace DeclarativeNetRequest {
             /**
              * How the requested resource will be used. Comparable to the webRequest.ResourceType type.
+             * object_subrequest is unsupported.
              */
             type ResourceType =
                 | "main_frame"
@@ -4948,7 +4949,7 @@ declare global {
                 browser_specific_settings?: BrowserSpecificSettings;
 
                 /**
-                 * Name must be at least 2, at should be at most 75 characters
+                 * Name must be at least 2, and should be at most 75 characters
                  */
                 name: string;
 
@@ -5208,6 +5209,7 @@ declare global {
                 | "menus.overrideContext"
                 | "scripting"
                 | "search"
+                | "tabGroups"
                 | "activeTab"
                 | "webRequest"
                 | "webRequestAuthProvider"
@@ -5236,7 +5238,6 @@ declare global {
                 | "proxy"
                 | "nativeMessaging"
                 | "sessions"
-                | "tabGroups"
                 | "tabs"
                 | "tabHide"
                 | "topSites"
@@ -5246,6 +5247,23 @@ declare global {
             type OptionalPermissionOrOrigin = OptionalPermission | OptionalOnlyPermission | MatchPattern;
 
             type PermissionPrivileged = "mozillaAddons" | "activityLog" | "networkStatus" | "normandyAddonStudy";
+
+            type CommonDataCollectionPermission =
+                | "authenticationInfo"
+                | "bookmarksInfo"
+                | "browsingActivity"
+                | "financialAndPaymentInfo"
+                | "healthInfo"
+                | "locationInfo"
+                | "personalCommunications"
+                | "personallyIdentifyingInfo"
+                | "searchTerms"
+                | "websiteActivity"
+                | "websiteContent";
+
+            type DataCollectionPermission = CommonDataCollectionPermission | "none";
+
+            type OptionalDataCollectionPermission = CommonDataCollectionPermission | "technicalAndInteraction";
 
             type PermissionNoPrompt =
                 | OptionalPermissionNoPrompt
@@ -5302,6 +5320,11 @@ declare global {
                  * Optional.
                  */
                 admin_install_only?: boolean;
+
+                /**
+                 * Optional.
+                 */
+                data_collection_permissions?: FirefoxSpecificPropertiesDataCollectionPermissionsType;
             }
 
             interface GeckoAndroidSpecificProperties {
@@ -5928,6 +5951,18 @@ declare global {
                 paths?: string[];
             }
 
+            interface FirefoxSpecificPropertiesDataCollectionPermissionsType {
+                /**
+                 * Optional.
+                 */
+                required?: DataCollectionPermission[];
+
+                /**
+                 * Optional.
+                 */
+                optional?: OptionalDataCollectionPermission[];
+            }
+
             /**
              * Defines the location the browserAction will appear by default.  The default location is navbar.
              */
@@ -6238,10 +6273,10 @@ declare global {
                 | "audio"
                 | "launcher"
                 | "bookmark"
+                | "page_action"
                 | "tab"
                 | "tools_menu"
                 | "browser_action"
-                | "page_action"
                 | "action";
 
             /**
@@ -7359,6 +7394,11 @@ declare global {
                  * Optional.
                  */
                 origins?: Browser.Manifest.MatchPattern[];
+
+                /**
+                 * Optional.
+                 */
+                data_collection?: Browser.Manifest.OptionalDataCollectionPermission[];
             }
 
             interface AnyPermissions {
@@ -7371,6 +7411,11 @@ declare global {
                  * Optional.
                  */
                 origins?: Browser.Manifest.MatchPattern[];
+
+                /**
+                 * Optional.
+                 */
+                data_collection?: Browser.Manifest.OptionalDataCollectionPermission[];
             }
 
             interface Static {
@@ -9240,54 +9285,45 @@ declare global {
          */
         namespace TabGroups {
             /**
-             * "grey": grey color.
-             * "blue": blue color.
-             * "red": red color.
-             * "yellow": yellow color.
-             * "green": green color.
-             * "pink": pink color.
-             * "purple": purple color.
-             * "cyan": cyan color.
-             * "orange": orange color.
+             * The group's color, using 'grey' spelling for compatibility with Chromium.
              */
-            type ColorEnum = "grey" | "blue" | "red" | "yellow" | "green" | "pink" | "purple" | "cyan" | "orange";
+            type Color = "blue" | "cyan" | "grey" | "green" | "orange" | "pink" | "purple" | "red" | "yellow";
 
+            /**
+             * State of a tab group inside of an open window.
+             */
             interface TabGroup {
                 /**
-                 * Whether the group is collapsed. A collapsed group is one whose tabs are hidden.
+                 * Whether the tab group is collapsed or expanded in the tab strip.
                  */
                 collapsed: boolean;
 
                 /**
-                 * The group's color.
+                 * User-selected color name for the tab group's label/icons.
                  */
-                color: ColorEnum;
+                color: Color;
 
                 /**
-                 * The ID of the group. Group IDs are unique within a browser session.
+                 * Unique ID of the tab group.
                  */
                 id: number;
 
                 /**
-                 * The title of the group.
+                 * User-defined name of the tab group.
                  * Optional.
                  */
                 title?: string;
 
                 /**
-                 * The ID of the window that contains the group.
+                 * Window that the tab group is in.
                  */
                 windowId: number;
             }
 
             interface MoveMovePropertiesType {
-                /**
-                 * The position to move the group to. Use -1 to place the group at the end of the window.
-                 */
                 index: number;
 
                 /**
-                 * The window to move the group to. Defaults to the window the group is currently in.
                  * Optional.
                  */
                 windowId?: number;
@@ -9295,25 +9331,21 @@ declare global {
 
             interface QueryQueryInfoType {
                 /**
-                 * Whether the groups are collapsed.
                  * Optional.
                  */
                 collapsed?: boolean;
 
                 /**
-                 * The color of the groups.
                  * Optional.
                  */
-                color?: ColorEnum;
+                color?: Color;
 
                 /**
-                 * Match group titles against a pattern.
                  * Optional.
                  */
                 title?: string;
 
                 /**
-                 * The ID of the parent window, or <code>windows.WINDOW_ID_CURRENT</code> for the <code>current window</code>.
                  * Optional.
                  */
                 windowId?: number;
@@ -9321,22 +9353,26 @@ declare global {
 
             interface UpdateUpdatePropertiesType {
                 /**
-                 * Whether the group should be collapsed.
                  * Optional.
                  */
-                collapsed?: number;
+                collapsed?: boolean;
 
                 /**
-                 * The color of the group.
                  * Optional.
                  */
-                color?: ColorEnum;
+                color?: Color;
 
                 /**
-                 * The title of the group.
                  * Optional.
                  */
                 title?: string;
+            }
+
+            interface OnRemovedRemoveInfoType {
+                /**
+                 * True when the tab group is being closed because its window is being closed.
+                 */
+                isWindowClosing: boolean;
             }
 
             interface Static {
@@ -9346,39 +9382,37 @@ declare global {
                 get(groupId: number): Promise<TabGroup>;
 
                 /**
-                 * Moves the group and all its tabs within its window, or to a new window.
+                 * Move a group within, or to another window.
                  */
-                move(groupId: number, moveProperties: MoveMovePropertiesType): Promise<TabGroup | undefined>;
+                move(groupId: number, moveProperties: MoveMovePropertiesType): Promise<TabGroup>;
 
                 /**
-                 * Moves the group and all its tabs within its window, or to a new window.
+                 * Return all grups, or find groups with specified properties.
                  */
                 query(queryInfo: QueryQueryInfoType): Promise<TabGroup[]>;
 
                 /**
-                 * Moves the group and all its tabs within its window, or to a new window.
+                 * Modifies state of a specified group.
                  */
-                update(groupId: number, updateProperties: UpdateUpdatePropertiesType): Promise<TabGroup | undefined>;
+                update(groupId: number, updateProperties: UpdateUpdatePropertiesType): Promise<TabGroup>;
 
                 /**
-                 * Fired when a group is created.
+                 * Fired when a tab group is created.
                  */
                 onCreated: Events.Event<(group: TabGroup) => void>;
 
                 /**
-                 * Fired when a group is moved within a window. Move events are still fired for the individual tabs within the group,
-                 * as well as for the group itself. This event is not fired when a group is moved between windows; instead,
-                 * it will be removed from one window and created in another.
+                 * Fired when a tab group is moved, within a window or to another window.
                  */
                 onMoved: Events.Event<(group: TabGroup) => void>;
 
                 /**
-                 * Fired when a group is closed, either directly by the user or automatically because it contained zero tabs.
+                 * Fired when a tab group is removed.
                  */
-                onRemoved: Events.Event<(group: TabGroup) => void>;
+                onRemoved: Events.Event<(group: TabGroup, removeInfo: OnRemovedRemoveInfoType) => void>;
 
                 /**
-                 * Fired when a group is updated.
+                 * Fired when a tab group is updated.
                  */
                 onUpdated: Events.Event<(group: TabGroup) => void>;
 
@@ -9613,17 +9647,17 @@ declare global {
                 successorTabId?: number;
 
                 /**
+                 * The ID of the group that the tab belongs to.
+                 * Optional.
+                 */
+                groupId?: number;
+
+                /**
                  * The URL the tab is navigating to, before it has committed. This property is only present if the extension's manifest
                  * includes the "tabs" permission and there is a pending navigation.
                  * Optional.
                  */
                 pendingUrl?: string;
-
-                /**
-                 * The ID of the group that the tab belongs to.
-                 * Optional.
-                 */
-                groupId?: number;
             }
 
             /**
@@ -9841,6 +9875,7 @@ declare global {
                 | "autoDiscardable"
                 | "discarded"
                 | "favIconUrl"
+                | "groupId"
                 | "hidden"
                 | "isArticle"
                 | "mutedInfo"
@@ -10105,6 +10140,12 @@ declare global {
                 openerTabId?: number;
 
                 /**
+                 * The ID of the group that the tabs are in, or $(ref:tabGroups.TAB_GROUP_ID_NONE) (-1) for ungrouped tabs.
+                 * Optional.
+                 */
+                groupId?: number;
+
+                /**
                  * True for any screen sharing, or a string to specify type of screen sharing.
                  * Optional.
                  */
@@ -10238,6 +10279,25 @@ declare global {
                  * Optional.
                  */
                 insert?: boolean;
+            }
+
+            interface GroupOptionsType {
+                /**
+                 * The tab ID or list of tab IDs to add to the specified group.
+                 */
+                tabIds: number | number[];
+
+                /**
+                 * The ID of the group to add the tabs to. If not specified, a new group will be created.
+                 * Optional.
+                 */
+                groupId?: number;
+
+                /**
+                 * Configurations for creating a group. Cannot be used if groupId is already specified.
+                 * Optional.
+                 */
+                createProperties?: GroupOptionsTypeCreatePropertiesType;
             }
 
             /**
@@ -10396,6 +10456,17 @@ declare global {
                 newZoomFactor: number;
 
                 zoomSettings: ZoomSettings;
+            }
+
+            /**
+             * Configurations for creating a group. Cannot be used if groupId is already specified.
+             */
+            interface GroupOptionsTypeCreatePropertiesType {
+                /**
+                 * The window of the new group. Defaults to the current window.
+                 * Optional.
+                 */
+                windowId?: number;
             }
 
             /**
@@ -10738,6 +10809,18 @@ declare global {
                  * @param tabId Optional. The ID of the tab to navigate backward.
                  */
                 goBack(tabId?: number): Promise<void>;
+
+                /**
+                 * Adds one or more tabs to a specified group, or if no group is specified, adds the given tabs to a newly created group.
+                 */
+                group(options: GroupOptionsType): Promise<number>;
+
+                /**
+                 * Removes one or more tabs from their respective groups. If any groups become empty, they are deleted.
+                 *
+                 * @param tabIds The tab ID or list of tab IDs to remove from their respective groups.
+                 */
+                ungroup(tabIds: number | number[]): void;
 
                 /**
                  * Fired when a tab is created. Note that the tab's URL may not be set at the time this event fired,
@@ -11923,7 +12006,6 @@ declare global {
                 | "script"
                 | "image"
                 | "object"
-                | "object_subrequest"
                 | "xmlhttprequest"
                 | "xslt"
                 | "ping"
@@ -12214,6 +12296,7 @@ declare global {
                 | "cryptomining_content"
                 | "emailtracking"
                 | "emailtracking_content"
+                | "consentmanager"
                 | "tracking"
                 | "tracking_ad"
                 | "tracking_analytics"
@@ -14858,13 +14941,12 @@ declare global {
             storage: Storage.Static;
 
             /**
-             * Chrome API (only available for Chrome)
-             * Use the <code>chrome.tabGroups</code> API to interact with the browser's tab grouping system.
-             * You can use this API to modify and rearrange tab groups in the browser. To group and ungroup tabs,
-             * or to query what tabs are in groups, use the <code>browser.tabs</code> API.
-             * Optional.
+             * Use the browser.tabGroups API to interact with the browser's tab grouping system. You can use this API to modify,
+             * and rearrange tab groups.
+             *
+             * Permissions: "tabGroups"
              */
-            tabGroups?: TabGroups.Static;
+            tabGroups: TabGroups.Static;
 
             /**
              * Use the <code>browser.tabs</code> API to interact with the browser's tab system. You can use this API to create, modify,
