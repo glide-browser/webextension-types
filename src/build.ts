@@ -284,22 +284,15 @@ const doNotEditWarning = `
 //////////////////////////////////////////////////////
 `.trim();
 
-function writeNamespace(namespace: ImportedNamespace, subNamespaces: string[]) {
+function writeNamespaceToWriter(namespace: ImportedNamespace, subNamespaces: string[], writer: CodeWriter, isNested = false) {
     try {
         const { entry } = namespace;
         setCurrentNamespace(entry.namespace);
-        const filename = `${namespacePath(namespace)}.d.ts`;
-        console.log(`- ${filename}`);
-
-        const writer = new CodeWriter();
-
-        getImports(entry, subNamespaces)
-            .map((e) => `import { ${toUpperCamelCase(e)} } from "./${lowerFirstChar(e)}";`)
-            .forEach((e) => writer.code(e));
-        writer.emptyLine();
-
-        writer.comment(`Namespace: browser.${entry.namespace}`);
-        writer.begin(`export namespace ${toUpperCamelCase(entry.namespace)} {`);
+        
+        if (!isNested) {
+            writer.comment(`Namespace: browser.${entry.namespace}`);
+        }
+        writer.begin(`namespace ${toUpperCamelCase(entry.namespace.split('.').pop()!)} {`);
         entry.types?.forEach((type) => addType(type, writer));
         const extendsPart = entry.$import ? ` extends ${toUpperCamelCase(entry.$import)}.Static` : "";
         writer.begin(`interface Static${extendsPart} {`);
@@ -319,8 +312,8 @@ function writeNamespace(namespace: ImportedNamespace, subNamespaces: string[]) {
         entry.events?.forEach((event) => addEvent(event, writer));
         if (entry.events?.length) writer.emptyLine();
 
-        addProperties(filename, entry.properties, writer);
-        subNamespaces.forEach((ns) => writer.code(`${ns.split(".")[1]}: ${toUpperCamelCase(ns)}.Static;`));
+        addProperties(entry.namespace, entry.properties, writer);
+        subNamespaces.forEach((ns) => writer.code(`${ns.split(".")[1]}: ${toUpperCamelCase(ns.split(".")[1])}.Static;`));
 
         // Empty interface, add index signature for unknown
         if (writeInstructions === writer.getWriteInstructionCount()) {
@@ -329,9 +322,8 @@ function writeNamespace(namespace: ImportedNamespace, subNamespaces: string[]) {
 
         writer.end("}");
         writer.end("}");
-        fs.writeFileSync(`out/${filename}`, `${doNotEditWarning}\n\n${writer.toString()}`);
     } catch (e) {
-        console.error(`Error reading ${namespace.file}: `, e);
+        console.error(`Error processing namespace ${namespace.entry.namespace}: `, e);
         throw e;
     }
 }
@@ -353,52 +345,96 @@ function writeNsComment(ns: ImportedNamespace, writer: CodeWriter) {
         );
     }
 }
-function writeIndexFile(namespaces: ImportedNamespace[]) {
+function writeAllNamespacesToWriter(namespaces: ImportedNamespace[], writer: CodeWriter) {
+    // Group namespaces by parent
+    const topLevelNamespaces = namespaces.filter(ns => !ns.entry.namespace.includes("."));
+    const childNamespacesByParent = new Map<string, ImportedNamespace[]>();
+    
+    namespaces.forEach(ns => {
+        if (ns.entry.namespace.includes(".")) {
+            const parent = ns.entry.namespace.split(".")[0];
+            if (!childNamespacesByParent.has(parent)) {
+                childNamespacesByParent.set(parent, []);
+            }
+            childNamespacesByParent.get(parent)!.push(ns);
+        }
+    });
+    
+    // Write all top-level namespaces
+    topLevelNamespaces.forEach((ns) => {
+        const children = childNamespacesByParent.get(ns.entry.namespace) || [];
+        const childNamespaceNames = children.map(c => c.entry.namespace);
+        
+        // Write the parent namespace with references to children
+        writeNamespaceToWriter(ns, childNamespaceNames, writer);
+        writer.emptyLine();
+    });
+    
+    // Write child namespaces as separate nested namespaces
+    childNamespacesByParent.forEach((children, parentName) => {
+        children.forEach(child => {
+            const childName = child.entry.namespace.split(".")[1];
+            writer.begin(`namespace ${toUpperCamelCase(parentName)} {`);
+            writer.begin(`namespace ${toUpperCamelCase(childName)} {`);
+            
+            // Write child types and interface
+            const { entry } = child;
+            setCurrentNamespace(entry.namespace);
+            
+            entry.types?.forEach((type) => addType(type, writer));
+            const extendsPart = entry.$import ? ` extends ${toUpperCamelCase(entry.$import)}.Static` : "";
+            writer.begin(`interface Static${extendsPart} {`);
+            
+            // Constructors
+            entry.types?.forEach((type) => {
+                if (type.type === "object" && type.properties?.instanceType) {
+                    writer.code(`${type.id}: { new(options?: ${type.id}): ${type.id} };`);
+                    writer.emptyLine();
+                }
+            });
+            
+            entry.functions?.forEach((func) => addFunction(func, func.parameters, writer));
+            if (entry.functions?.length && entry.events?.length) writer.emptyLine();
+            
+            entry.events?.forEach((event) => addEvent(event, writer));
+            if (entry.events?.length) writer.emptyLine();
+            
+            addProperties(entry.namespace, entry.properties, writer);
+            
+            writer.end("}"); // End interface Static
+            writer.end("}"); // End child namespace
+            writer.end("}"); // End parent namespace
+            writer.emptyLine();
+        });
+    });
+}
+
+function writeSingleFile(namespaces: ImportedNamespace[]) {
     console.log("- index.d.ts");
     const writer = new CodeWriter();
     writer.code(`${doNotEditWarning}\n\n`);
-    namespaces.forEach((ns) => {
-        if (!ns.entry.namespace.includes(".")) {
-            const name = toUpperCamelCase(ns.entry.namespace);
-            writer.code(`import { ${name} as Imported${name} } from "./${namespacePath(ns)}";`);
-        }
-    });
-
-    writer.emptyLine();
-    writer.begin("declare namespace Browser {");
-    namespaces.forEach((ns) => {
-        if (!ns.entry.namespace.includes(".")) {
-            writeNsComment(ns, writer);
-            const orUndefined = ns.entry.optional ? " | undefined" : "";
-            writer.code(`const ${ns.entry.namespace}: ${toUpperCamelCase(ns.entry.namespace)}.Static${orUndefined};`);
-            writer.emptyLine();
-        }
-    });
-    writer.emptyLine();
-
+    
+    writer.begin("declare global {");
+    writer.begin("namespace Browser {");
+    
+    // Write all namespaces
+    writeAllNamespacesToWriter(namespaces, writer);
+    
+    // Write the main Browser interface
     writer.begin("interface Browser {");
-    namespaces.forEach((ns) => {
-        if (!ns.entry.namespace.includes(".")) {
-            writeNsComment(ns, writer);
-            const optional = ns.entry.optional ? "?" : "";
-            writer.code(`${ns.entry.namespace}${optional}: ${toUpperCamelCase(ns.entry.namespace)}.Static;`);
-            writer.emptyLine();
-        }
+    namespaces.filter(ns => !ns.entry.namespace.includes(".")).forEach((ns) => {
+        writeNsComment(ns, writer);
+        const optional = ns.entry.optional ? "?" : "";
+        writer.code(`${ns.entry.namespace}${optional}: ${toUpperCamelCase(ns.entry.namespace)}.Static;`);
+        writer.emptyLine();
     });
     writer.end("}");
+    
+    writer.end("}"); // End namespace Browser
+    writer.end("}"); // End declare global
+    
     writer.emptyLine();
-
-    namespaces.forEach((ns) => {
-        if (!ns.entry.namespace.includes(".")) {
-            const name = toUpperCamelCase(ns.entry.namespace);
-            writer.code(`export import ${name} = Imported${name};`);
-        }
-    });
-    writer.end("}");
-
-    writer.emptyLine();
-    addEslintDisableLine(writer, "@definitelytyped/export-just-namespace");
-    writer.code("export = Browser;");
+    writer.code("export {};");
 
     fs.writeFileSync("out/index.d.ts", writer.toString().trim());
 }
@@ -409,17 +445,9 @@ try {
     if (namespaces) {
         console.log("removing old definitions: ");
         rimraf.sync("./out");
-        fs.mkdirSync("./out/namespaces", { recursive: true });
+        fs.mkdirSync("./out", { recursive: true });
         console.log("generating new definitions: ");
-        const namespaceKeys = namespaces.map((ns) => ns.entry.namespace);
-        namespaces.forEach((ns) => {
-            const prefix = `${ns.entry.namespace}.`;
-            writeNamespace(
-                ns,
-                namespaceKeys.filter((key) => key.startsWith(prefix)),
-            );
-        });
-        writeIndexFile(namespaces);
+        writeSingleFile(namespaces);
 
         console.log("--------------------");
         console.log("All definitions generated!");

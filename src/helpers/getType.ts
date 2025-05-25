@@ -33,10 +33,24 @@ export function getEnumType(list: SchemaEnumValue[]) {
         .join(" | ");
 }
 export function fixRef(ref: string) {
-    if (ref.includes(".")) ref = toUpperCamelCase(ref);
-
+    // For single file output, prefix with Browser namespace
+    if (ref.includes(".")) {
+        const parts = ref.split(".");
+        // Convert to Browser.Namespace.Type format
+        return `Browser.${parts.map(toUpperCamelCase).join(".")}`;
+    }
+    
+    // If it's a local reference within the same namespace, keep it as is
     const currentNsPrefix = `${toUpperCamelCase(currentNamespace)}.`;
-    if (ref.startsWith(currentNsPrefix)) ref = ref.substr(currentNsPrefix.length);
+    if (ref.startsWith(currentNsPrefix)) {
+        return ref.substr(currentNsPrefix.length);
+    }
+    
+    // For references without dots that aren't in the current namespace
+    if (!ref.includes(".") && currentNamespace) {
+        return ref;
+    }
+    
     return ref;
 }
 function getRawType(e: SchemaProperty): string {
