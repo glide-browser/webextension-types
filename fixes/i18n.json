@@ -1,1 +1,8 @@
-{ "functions.%getMessage.parameters.%substitutions.type":  "string[] | string" }
+{
+  "functions.%getMessage.parameters.%substitutions.type":  "string[] | string",
+  "functions.%getMessage.returns": {
+    "type": "value",
+    "value": "Promise<string>",
+    "description": "Message localized for current locale."
+  }
+}

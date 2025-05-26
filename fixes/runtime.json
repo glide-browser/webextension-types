@@ -1,8 +1,14 @@
 {
   "functions.%getBackgroundPage.parameters.%callback.parameters.%backgroundPage.optional": false,
   "functions.%getManifest.returns": {
-    "$ref": "Manifest.WebExtensionManifest",
+    "type": "value",
+    "value": "Promise<Manifest.WebExtensionManifest>",
     "description": "The manifest details."
+  },
+  "functions.%getURL.returns": {
+    "type": "value",
+    "value": "Promise<string>",
+    "description": "The fully-qualified URL to the resource."
   },
   "functions.%connect.parameters.%extensionId.skipableParameter": true,
   "functions.%sendMessage.templateParams": "<TMessage = unknown, TResponse = unknown>",

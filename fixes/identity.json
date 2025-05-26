@@ -1,3 +1,4 @@
 {
-  "functions.%launchWebAuthFlow.parameters.%callback.parameters.% responseUrl.optional": false
+  "functions.%launchWebAuthFlow.parameters.%callback.parameters.% responseUrl.optional": false,
+  "functions.%getRedirectURL.returns": "Promise<string>"
 }
