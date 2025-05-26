@@ -4660,7 +4660,7 @@ declare global {
                  *
                  * @param path Optional. The path appended to the end of the generated URL.
                  */
-                getRedirectURL(path?: string): undefined;
+                getRedirectURL(path?: string): Promise<string>;
             }
         }
 
