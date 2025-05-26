@@ -2119,13 +2119,13 @@ declare global {
             }
 
             interface Static {
-                PageStateMatcher: { new(options?: PageStateMatcher): PageStateMatcher };
+                PageStateMatcher: { new (options?: PageStateMatcher): PageStateMatcher };
 
-                ShowAction: { new(options?: ShowAction): ShowAction };
+                ShowAction: { new (options?: ShowAction): ShowAction };
 
-                SetIcon: { new(options?: SetIcon): SetIcon };
+                SetIcon: { new (options?: SetIcon): SetIcon };
 
-                RequestContentScript: { new(options?: RequestContentScript): RequestContentScript };
+                RequestContentScript: { new (options?: RequestContentScript): RequestContentScript };
 
                 onPageChanged: RuleEvent<
                     PageStateMatcher,
@@ -10473,8 +10473,7 @@ declare global {
              * Fired when a tab is updated.
              */
             interface OnUpdatedEvent
-                extends Events.Event<(tabId: number, changeInfo: OnUpdatedChangeInfoType, tab: Tab) => void>
-            {
+                extends Events.Event<(tabId: number, changeInfo: OnUpdatedChangeInfoType, tab: Tab) => void> {
                 /**
                  * Registers an event listener <em>callback</em> to an event.
                  *
@@ -11876,8 +11875,7 @@ declare global {
              * Fired when a new window, or a new tab in an existing window, is created to host a navigation.
              */
             interface OnCreatedNavigationTargetEvent
-                extends Events.Event<(details: OnCreatedNavigationTargetDetailsType) => void>
-            {
+                extends Events.Event<(details: OnCreatedNavigationTargetDetailsType) => void> {
                 /**
                  * Registers an event listener <em>callback</em> to an event.
                  *
@@ -11895,8 +11893,7 @@ declare global {
              * Fired when the reference fragment of a frame was updated. All future events for that frame will use the updated URL.
              */
             interface OnReferenceFragmentUpdatedEvent
-                extends Events.Event<(details: OnReferenceFragmentUpdatedDetailsType) => void>
-            {
+                extends Events.Event<(details: OnReferenceFragmentUpdatedDetailsType) => void> {
                 /**
                  * Registers an event listener <em>callback</em> to an event.
                  *
@@ -11914,8 +11911,7 @@ declare global {
              * Fired when the frame's history was updated to a new URL. All future events for that frame will use the updated URL.
              */
             interface OnHistoryStateUpdatedEvent
-                extends Events.Event<(details: OnHistoryStateUpdatedDetailsType) => void>
-            {
+                extends Events.Event<(details: OnHistoryStateUpdatedDetailsType) => void> {
                 /**
                  * Registers an event listener <em>callback</em> to an event.
                  *
@@ -13492,8 +13488,7 @@ declare global {
              * Fired when a request is about to occur.
              */
             interface OnBeforeRequestEvent
-                extends Events.Event<(details: OnBeforeRequestDetailsType) => BlockingResponseOrPromiseOrVoid>
-            {
+                extends Events.Event<(details: OnBeforeRequestDetailsType) => BlockingResponseOrPromiseOrVoid> {
                 /**
                  * Registers an event listener <em>callback</em> to an event.
                  *
@@ -13513,8 +13508,7 @@ declare global {
              * made to the server, but before any HTTP data is sent.
              */
             interface OnBeforeSendHeadersEvent
-                extends Events.Event<(details: OnBeforeSendHeadersDetailsType) => BlockingResponseOrPromiseOrVoid>
-            {
+                extends Events.Event<(details: OnBeforeSendHeadersDetailsType) => BlockingResponseOrPromiseOrVoid> {
                 /**
                  * Registers an event listener <em>callback</em> to an event.
                  *
@@ -13552,8 +13546,7 @@ declare global {
              * Fired when HTTP response headers of a request have been received.
              */
             interface OnHeadersReceivedEvent
-                extends Events.Event<(details: OnHeadersReceivedDetailsType) => BlockingResponseOrPromiseOrVoid>
-            {
+                extends Events.Event<(details: OnHeadersReceivedDetailsType) => BlockingResponseOrPromiseOrVoid> {
                 /**
                  * Registers an event listener <em>callback</em> to an event.
                  *
@@ -13574,8 +13567,7 @@ declare global {
              * If bad user credentials are provided, this may be called multiple times for the same request.
              */
             interface OnAuthRequiredEvent
-                extends Events.Event<(details: OnAuthRequiredDetailsType) => BlockingResponseOrPromiseOrVoid>
-            {
+                extends Events.Event<(details: OnAuthRequiredDetailsType) => BlockingResponseOrPromiseOrVoid> {
                 /**
                  * Registers an event listener <em>callback</em> to an event.
                  *
