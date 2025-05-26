@@ -3,6 +3,7 @@
 //////////////////////////////////////////////////////
 
 declare global {
+    const browser: Browser.Browser;
     namespace Browser {
         /**
          * Namespace: browser.activityLog

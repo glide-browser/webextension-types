@@ -415,6 +415,7 @@ function writeSingleFile(namespaces: ImportedNamespace[]) {
     writer.code(`${doNotEditWarning}\n\n`);
     
     writer.begin("declare global {");
+    writer.begin("const browser: Browser.Browser;");
     writer.begin("namespace Browser {");
     
     // Write all namespaces
