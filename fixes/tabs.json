@@ -18,6 +18,14 @@
     "optional": true,
     "description": "Whether the tab should be discarded automatically by the browser when resources are low."
   },
+  "functions.%ungroup.returns": {
+    "type": "value",
+    "value": "Promise<void>"
+  },
+  "functions.%moveInSuccession.returns": {
+    "type": "value",
+    "value": "Promise<void>"
+  },
   "functions.%query.parameters.%queryInfo.properties.autoDiscardable": {
     "type": "boolean",
     "optional": true,
