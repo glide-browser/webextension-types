@@ -37,7 +37,7 @@
     "validate:schemas": "node -r esbuild-register src/validate.ts"
   },
   "devDependencies": {
-    "@definitelytyped/eslint-plugin": "^0.1.22",
+    "@definitelytyped/eslint-plugin": "^0.1.40",
     "@lusito/eslint-config": "^4.0.0",
     "@lusito/prettier-config": "^3.2.0",
     "@types/node": "^22.13.4",
@@ -46,14 +46,11 @@
     "dprint": "^0.49.0",
     "esbuild": "^0.25.0",
     "esbuild-register": "^3.6.0",
-    "rimraf": "^6.0.1",
+    "rimraf": "^6.1.4",
     "sort-package-json": "^2.14.0",
     "typescript": "^5.7.3"
   },
-  "overrides": {
-    "qs": "6.14.1"
-  },
   "volta": {
-    "node": "23.8.0"
+    "node": "24.22.2"
   }
 }

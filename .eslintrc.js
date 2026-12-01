@@ -1,5 +1,9 @@
 module.exports = {
     extends: ["@lusito/eslint-config"],
+    parserOptions: {
+        // @lusito/eslint-config sets this to ".", but typescript-eslint requires an absolute path
+        tsconfigRootDir: __dirname,
+    },
     rules: {
         "@typescript-eslint/parameter-properties": ["error", { allow: ["private readonly", "public readonly"] }],
         "@typescript-eslint/prefer-nullish-coalescing": "off",

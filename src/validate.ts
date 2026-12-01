@@ -1,5 +1,5 @@
 #! /usr/bin/env node
-/* eslint-disable max-classes-per-file */
+/* eslint max-classes-per-file: "off" */
 import { readAllSchemaFiles, SchemaFileData } from "./helpers/readSchemaFile";
 import { Assert } from "./helpers/assert";
 import { workArray, workMap } from "./helpers/utils";
