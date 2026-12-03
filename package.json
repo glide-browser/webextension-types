@@ -52,5 +52,10 @@
   },
   "volta": {
     "node": "24.22.2"
+  },
+  "overrides": {
+    "@definitelytyped/utils": {
+      "tar": "^8.0.3"
+    }
   }
 }
